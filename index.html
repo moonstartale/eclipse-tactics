@@ -7267,7 +7267,7 @@ const Folio301=(()=>{
      const ready=new Promise(done=>{
        image.onload=()=>done(image);
        image.onerror=()=>done(null);
-       image.src='data:image/webp;base64,'+sheets[id]
+       image.src=sheets[id]
      });
      rec={image,ready};
    }
@@ -7640,7 +7640,7 @@ const Reels=(()=>{
   const img=shared?.img||new Image();img.decoding='async';
   let done;
   if(shared)done=shared.ready;else if(typeof img.decode!=='function')done=new Promise(resolve=>{img.onload=img.onerror=resolve});
-  if(!shared)img.src='data:image/webp;base64,'+bank.image;
+  if(!shared)img.src=bank.image;
   const ready=done||img.decode().catch(()=>{});
   const frames=bank.rect.map(([x,y,width,height,root,scale,lift,xTip,yTip],id)=>({
     img,rect:[x,y,width,height],id,root,h:height*scale,w:width*scale,lift,
