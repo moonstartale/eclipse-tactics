@@ -11426,7 +11426,10 @@ function cell(p){
   Sound.ui('open');return show(t('中心界河 · ','Centre river · ')+p,chestPanel(true))
  }
  let u=at(p),a=chosen&&actions.find(x=>x.id===chosen&&x.to===p);
- if(isMy()&&a){Sound.ui('select');return previewAction(a)}
+ if(isMy()&&a){
+  if(a.type==='move'&&!u){Sound.ui('move');return commit(a)}
+  Sound.ui('select');return previewAction(a)
+ }
  if(p==='f6'){
   if(chosen&&g.dragon?.challenged.includes(chosen))return no(t('这枚棋子已挑战过本只巨龙','This unit has already tried this dragon'));
   if(aiBusy){cancelWork();board()}
