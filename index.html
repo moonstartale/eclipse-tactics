@@ -9248,9 +9248,9 @@ const Visuals=(()=>{
   const fs=max(17,min(42,H*.042,W*.058)),active=[0,0];
   for(let j=rows.length-1;j>=0;j--){
    const row=rows[j],d=t-row.t;if(d<0)continue;
-   if(d>.685)break;
-   let b=actors[row.i],age=cl(d/.685),a=1-sm((age-.57)/.43),cnt=active[row.i]++;
-   let x=b.home-b.dir*min(S*.29,W*.084),y=max(.295*H,ground-S*.88)-age*min(.065*H,S*.24);
+   if(d>.685+bladeDelay31)break;
+   let b=actors[row.i],age=cl(d/.685),cnt=active[row.i]++;
+   let x=b.home-b.dir*min(S*.29,W*.084),y=max(.295*H,ground-S*.88);
    const challenge=base[0].boss||base[1].boss;
    const step=min(fs*.97,max(14,min(.74*H,ground+S*.32)-headRoom-5)/row.lines.length);
    if(challenge){
@@ -9258,7 +9258,7 @@ const Visuals=(()=>{
     // space for floating text outside the fighter silhouettes.
     const upper=ground-1.18*S-(row.lines.length-.5)*step;
     const room=upper>headRoom+fs*.73;
-    if(room)y=upper-age*min(.055*H,S*.18);
+    if(room)y=upper;
     else y=min(y,min(.74*H,ground+S*.32)-step*row.lines.length+fs*.45);
     x=clampDisplay(b.home+b.dir*(min(1,cnt)*fs*2.45-min((room?.29:.71)*S,W*.166)),b.dir<0)
    }
@@ -9271,18 +9271,53 @@ const Visuals=(()=>{
    for(let k=0;k<row.lines.length;k++){
     let [key,txt,col,blade]=row.lines[k],main=key==='hit'||key==='miss';
     const since=d-(blade===2&&!reduce?bladeDelay31:0);
-    if(since<0)continue;
+    if(since<0||since>=.685)continue;
+    const phase=since/.685,damage=['hit','burn','recoil','shock','split','plate','reflect','mirrorRecoil','thunder','pay'].includes(key);
+    const a=damage?1-phase**1.25:1-sm((age-.57)/.43);
+    const lift=damage?(reduce?.035:.34)*S*(1-(1-phase)**1.35):age*min(.065*H,S*.24);
+    const start=challenge?max(headRoom+fs*.58,y)+k*step:top+k*spacing;
+    const baseline=max(start,headRoom+fs*.63+min(S*.34,H*.085));
+    const floatY=baseline-min(lift,baseline-headRoom-fs*.61);
     let sz=main?fs*(1+(reduce?0:.15*(1-sm(since/.16)))):fs*.61;
     if(row.twin)sz=min(sz,spacing*1.04);
     if(challenge)sz=min(sz,step*.97,main?fs:fs*(W<540?.58:.65));
     let l=key==='pay'?'blood':key==='rebirth'?'hatch':key;
     if(stackLabels[l])txt=tr(l)+' '+txt;
     let left=max(55,min(W-55,x+cnt*b.dir*fs*(W<550?2.45:3.2)));
-    if(challenge){
-     ink(txt,x,max(headRoom+fs*.58,y)+k*step,max(10,sz),col,a,main)
-    }else ink(txt,left,top+k*spacing,sz,col,a,main)
+    if(damage&&b.captionActive){
+     const edge=W*.089;
+     const labelSize=min(sz,W*.151/max(1,Array.from(txt,ch=>ch.charCodeAt(0)>255?1:.62).reduce((n,w)=>n+w,0)));
+     ink(txt,b.dir>0?edge:W-edge,floatY+min(cnt,2)*fs, max(10,labelSize),col,a,main)
+    }else if(challenge){
+     ink(txt,x,floatY,max(10,sz),col,a,main)
+    }else ink(txt,left,floatY,sz,col,a,main)
    }
   }
+ }
+ function skillCaption(b){
+  if(b.dead||b.egg)return;
+  const casting=b.move?.e.skill&&b.move.d<0;
+  let key=b.key,alpha=1;
+  if(!casting){
+   let age=b.boss?b.dragonAge:Infinity;
+   if(!b.boss)for(let j=endFX-1;j>=startFX;j--){
+    const e=sequence[j];
+    if(e.j===b.i&&e.kind==='strike'&&e.skill&&e.t<=t){
+     age=t-e.t;if(e.avatar)key=e.avatar+'C';break
+    }
+   }
+   const duration=b.boss?.82:.35;
+   if(age>=duration||age<0)return;
+   alpha=1-sm((age/duration-.56)/.44)
+  }
+  const text=unitsDB[key]?.skill?.[lang?1:0];if(!text)return;
+  let size=max(13,min(24,S*.116,W*.047)),width=W*.282;
+  c.font='bold '+round(size)+'px system-ui,sans-serif';
+  size=min(size,width*size/max(1,c.measureText(text).width));
+  const x=b.dir>0?max(W*.318,min(W*.349,b.x)):min(W*.682,max(W*.651,b.x));
+  const y=max(headRoom+size*.88,b.y-b.h*(b.frame?.h||1)-size*1.21);
+  b.captionActive=true;
+  ink(text,x,y,size,b.dir>0?'#ffe39a':'#e4baff',alpha)
  }
  // Time-based motes and two partial rings trace the fighters' entry marks.
  function arenaLight(b){
@@ -9358,6 +9393,7 @@ const Visuals=(()=>{
    const e=sequence[j];
    impact(actors[e.j],actors[e.i],e,t-e.t)
   }
+  for(const b of actors)skillCaption(b);
   if(!demo){for(let b of actors)labels(b);numbers()}
   else for(const b of actors)demoState304(b);
   c.globalAlpha=1;
